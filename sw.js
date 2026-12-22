@@ -4,7 +4,7 @@
  * - Fonts and images are kept after first use.
  * - Calls to the server (POST) are never touched here: the app handles its own offline queue.
  * Built by build.js: the version below changes whenever index.html changes. */
-const VERSION = 'c6b3221ab73a';
+const VERSION = 'a016f473eaf9';
 const SHELL = 'bos-shell-' + VERSION, RUNTIME = 'bos-rt-1';
 const ROOT = new URL('./', self.registration.scope).href;
 const FILES = ['manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
@@ -47,6 +47,7 @@ self.addEventListener('fetch', (e) => {
   }
   if (url.origin === self.location.origin) {
     if (FILES.some((f) => url.pathname.endsWith('/' + f))) e.respondWith(caches.open(SHELL).then((c) => c.match(req).then((h) => h || fetch(req))));
+    else if (/\/assets\/[\w.-]+\.(webp|jpg)$/.test(url.pathname)) e.respondWith((async () => { const c = await caches.open(RUNTIME), hit = await c.match(req); const net = fetch(req).then((r) => { if (r && r.ok) c.put(req, r.clone()).then(() => trim(c)); return r; }).catch(() => null); return hit || (await net) || Response.error(); })());
     return;
   }
   if (/(^|\.)fonts\.(googleapis|gstatic)\.com$|(^|\.)images\.unsplash\.com$|(^|\.)cdnjs\.cloudflare\.com$/.test(url.hostname)) {
